@@ -4130,8 +4130,12 @@ function onFeedFoodSelect(){
 
 function renderFoodMasterSettings(){
   const el=document.getElementById('foodMasterSettings');
-  if(!el)return;
+  if(!el){setTimeout(renderFoodMasterSettings,200);return;}
   const master=getFoodMaster();
+  if(!master||!master.length){
+    DB.foodMaster=null;
+    getFoodMaster();
+  }
   const cats=['live','frozen','vegetable','artificial'];
   
   el.innerHTML=cats.map(cat=>{
