@@ -1383,8 +1383,10 @@
   <div class="modal-sheet">
     <div class="modal-title" id="feedItemModalTitle">餌を登録する</div>
     <div class="form-group">
-      <label class="form-label">種類（タグ）</label>
-      <div id="feedTagSelect" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"></div>
+      <label class="form-label">種類</label>
+      <select class="form-select" id="feedItemTypeSelect">
+        <option value="">選択してください</option>
+      </select>
     </div>
     <div class="form-group">
       <label class="form-label">登録日</label>
@@ -4318,7 +4320,6 @@ function renderFeedMgmt(){
   if(!items.length){list.innerHTML='';empty.style.display='';return;}
   empty.style.display='none';
   list.innerHTML=items.map(item=>{
-    const tag=DB.feedTags.find(t=>t.id===item.tagId);
     const logs=DB.feedLogs.filter(l=>l.itemId===item.id).sort((a,b)=>b.date.localeCompare(a.date));
     const lastLog=logs[0];
     const today=new Date().toISOString().slice(0,10);
@@ -4326,7 +4327,7 @@ function renderFeedMgmt(){
     return`<div class="settings-card" style="margin-bottom:12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
         <div>
-          <div style="font-weight:700;font-size:15px">${tag?tag.name:'不明'}</div>
+          <div style="font-weight:700;font-size:15px">${item.foodName||'不明'}</div>
           <div style="font-size:12px;color:var(--text2)">登録日：${item.date}</div>
           ${item.memo?`<div style="font-size:12px;color:var(--text2)">${item.memo}</div>`:''}
         </div>
@@ -4354,7 +4355,7 @@ function openFeedItemModal(){
   document.getElementById('feedItemDate').value=new Date().toISOString().slice(0,10);
   document.getElementById('feedItemMemo').value='';
   document.getElementById('feedItemDeleteBtn').innerHTML='';
-  renderFeedTagSelect();
+  renderFeedItemTypeSelect(null);
   document.getElementById('feedItemModal').classList.add('open');
 }
 
@@ -4366,23 +4367,34 @@ function openFeedItemModalEdit(id){
   document.getElementById('feedItemDate').value=item.date||'';
   document.getElementById('feedItemMemo').value=item.memo||'';
   document.getElementById('feedItemDeleteBtn').innerHTML=`<button class="btn btn-danger" style="font-size:12px;padding:6px 12px;width:auto;margin:0 auto;display:block;opacity:0.7" onclick="deleteFeedItem(${id})">削除する</button>`;
-  renderFeedTagSelect();
+  renderFeedItemTypeSelect(item.foodName||null);
   document.getElementById('feedItemModal').classList.add('open');
 }
 
-function renderFeedTagSelect(){
-  const el=document.getElementById('feedTagSelect');
-  if(!el)return;
-  el.innerHTML=DB.feedTags.map(t=>`
-    <button class="filter-btn${selectedFeedTagId===t.id?' active':''}" onclick="selectedFeedTagId=${t.id};renderFeedTagSelect()">${t.name}</button>
-  `).join('');
+function renderFeedItemTypeSelect(currentVal){
+  const select=document.getElementById('feedItemTypeSelect');
+  if(!select)return;
+  const master=getFoodMaster();
+  const liveItems=master.filter(f=>f.cat==='live'&&f.show);
+  // サブカテゴリでグループ化
+  const subcats=[...new Set(liveItems.map(f=>f.subcat))];
+  let html='<option value="">選択してください</option>';
+  subcats.forEach(sub=>{
+    const items=liveItems.filter(f=>f.subcat===sub);
+    html+=`<optgroup label="${sub}">`;
+    items.forEach(f=>{html+=`<option value="${f.name}">${f.name}</option>`;});
+    html+='</optgroup>';
+  });
+  select.innerHTML=html;
+  if(currentVal)select.value=currentVal;
 }
 
 function saveFeedItem(){
-  if(!selectedFeedTagId){alert('種類を選択してください');return;}
+  const foodName=document.getElementById('feedItemTypeSelect').value;
+  if(!foodName){alert('種類を選択してください');return;}
   const entry={
     id:editingFeedItemId||DB.nextId++,
-    tagId:selectedFeedTagId,
+    foodName:foodName,
     date:document.getElementById('feedItemDate').value,
     memo:document.getElementById('feedItemMemo').value.trim(),
   };
