@@ -359,7 +359,10 @@
     </div>
     <div class="form-group">
       <label class="form-label">パスワード</label>
-      <input class="form-input" id="authPassword" type="password" placeholder="パスワード" autocomplete="current-password">
+      <div style="position:relative">
+        <input class="form-input" id="authPassword" type="password" placeholder="パスワード" autocomplete="current-password" style="padding-right:44px">
+        <button type="button" onclick="togglePasswordVisibility()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text2);cursor:pointer;font-size:16px" id="passwordToggleBtn">👁</button>
+      </div>
       <p style="font-size:12px;color:var(--text2);margin-top:4px">6文字以上で入力してください</p>
     </div>
     <div class="form-group" id="authPasswordConfirmGroup" style="display:none">
@@ -373,6 +376,9 @@
     <div class="auth-switch">
       <span id="authSwitchText">アカウントをお持ちでない方は</span>
       <button onclick="toggleAuthMode()" id="authSwitchBtn">新規登録</button>
+    </div>
+    <div style="text-align:center;margin-top:8px">
+      <button onclick="sendPasswordReset()" style="background:none;border:none;color:var(--accent);font-size:12px;cursor:pointer;text-decoration:underline">パスワードを忘れた方はこちら</button>
     </div>
     <div style="font-size:11px;color:var(--text2);text-align:center;margin-top:16px;line-height:1.8;padding:12px;background:var(--surface);border-radius:10px;border:1px solid var(--border)">
       💡 ブラウザのお気に入りに登録、または<br>メニューから「ホームに追加」するといつでも簡単にアクセスできます
@@ -1565,6 +1571,29 @@ function toggleAuthMode(){
   document.getElementById('authSwitchBtn').textContent=isSignup?'ログイン':'新規登録';
   document.getElementById('authPasswordConfirmGroup').style.display=isSignup?'block':'none';
   document.getElementById('authError').style.display='none';
+}
+
+
+function togglePasswordVisibility(){
+  const input=document.getElementById('authPassword');
+  const btn=document.getElementById('passwordToggleBtn');
+  if(input.type==='password'){
+    input.type='text';
+    btn.textContent='🙈';
+  }else{
+    input.type='password';
+    btn.textContent='👁';
+  }
+}
+
+async function sendPasswordReset(){
+  const email=document.getElementById('authEmail').value.trim();
+  if(!email){alert('メールアドレスを入力してください');return;}
+  const{error}=await sbClient.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.href
+  });
+  if(error){alert('エラー：'+error.message);}
+  else{alert('パスワードリセットメールを送信しました。メールをご確認ください。');}
 }
 
 async function authSubmit(){
